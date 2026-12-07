@@ -1,0 +1,261 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidCrust(crustId) {
+      return crustId is string && crustId.size() <= 24 && crustId in ['cauliflower', 'almond-keto', 'chia-gf'];
+    }
+
+    function isValidFulfillment(mode) {
+      return mode is string && mode.size() <= 16 && mode in ['delivery', 'pickup'];
+    }
+
+    function isValidOrderStatus(status) {
+      return status is string && status.size() <= 24 && status in ['confirmed', 'preparing', 'ready', 'delivered'];
+    }
+
+    function isValidCustomerProfile(data, userId) {
+      return data.keys().hasAll([
+        'uid',
+        'displayName',
+        'phoneNumber',
+        'ketoStrict',
+        'maxNetCarbsPerSlice',
+        'glutenFreeRequired',
+        'dairyFree',
+        'nutFree',
+        'extraCrispy',
+        'defaultCrustId',
+        'excludedIngredients',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid',
+        'displayName',
+        'phoneNumber',
+        'ketoStrict',
+        'maxNetCarbsPerSlice',
+        'glutenFreeRequired',
+        'dairyFree',
+        'nutFree',
+        'extraCrispy',
+        'defaultCrustId',
+        'excludedIngredients',
+        'savedAddress',
+        'savedLat',
+        'savedLng',
+        'distanceMiles',
+        'deliveryEligible',
+        'fulfillmentType',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.uid is string
+      && data.uid == userId
+      && data.uid == request.auth.uid
+      && data.uid.size() >= 1
+      && data.uid.size() <= 128
+      && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+      && data.displayName is string
+      && data.displayName.size() >= 1
+      && data.displayName.size() <= 100
+      && data.phoneNumber is string
+      && data.phoneNumber.size() >= 10
+      && data.phoneNumber.size() <= 20
+      && data.phoneNumber.matches('^\\+?[0-9]{10,15}$')
+      && data.ketoStrict is bool
+      && data.maxNetCarbsPerSlice is number
+      && data.maxNetCarbsPerSlice >= 1
+      && data.maxNetCarbsPerSlice <= 30
+      && data.glutenFreeRequired is bool
+      && data.dairyFree is bool
+      && data.nutFree is bool
+      && data.extraCrispy is bool
+      && isValidCrust(data.defaultCrustId)
+      && data.excludedIngredients is list
+      && data.excludedIngredients.size() <= 12
+      && (data.excludedIngredients.size() == 0 || (data.excludedIngredients[0] is string && data.excludedIngredients[0].size() <= 40))
+      && (!('savedAddress' in data) || (data.savedAddress is string && data.savedAddress.size() <= 250))
+      && (!('savedLat' in data) || data.savedLat is number)
+      && (!('savedLng' in data) || data.savedLng is number)
+      && (!('distanceMiles' in data) || (data.distanceMiles is number && data.distanceMiles >= 0))
+      && (!('deliveryEligible' in data) || data.deliveryEligible is bool)
+      && (!('fulfillmentType' in data) || isValidFulfillment(data.fulfillmentType))
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidOrderRecord(data, userId, orderId) {
+      return data.keys().hasAll([
+        'orderId',
+        'customerUid',
+        'customerPhone',
+        'fulfillmentType',
+        'deliveryAddress',
+        'itemSummaries',
+        'subtotal',
+        'deliveryFee',
+        'total',
+        'totalNetCarbsPerServing',
+        'status',
+        'isFavorite',
+        'createdAtIso',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'orderId',
+        'customerUid',
+        'customerPhone',
+        'fulfillmentType',
+        'deliveryAddress',
+        'itemSummaries',
+        'subtotal',
+        'deliveryFee',
+        'total',
+        'totalNetCarbsPerServing',
+        'status',
+        'isFavorite',
+        'createdAtIso',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.orderId is string
+      && data.orderId == orderId
+      && data.orderId.size() >= 4
+      && data.orderId.size() <= 64
+      && data.orderId.matches('^[a-zA-Z0-9_\\-]+$')
+      && data.customerUid is string
+      && data.customerUid == userId
+      && data.customerUid == request.auth.uid
+      && data.customerUid.size() >= 1
+      && data.customerUid.size() <= 128
+      && data.customerPhone is string
+      && data.customerPhone.size() >= 10
+      && data.customerPhone.size() <= 20
+      && data.customerPhone.matches('^\\+?[0-9]{10,15}$')
+      && isValidFulfillment(data.fulfillmentType)
+      && data.deliveryAddress is string
+      && data.deliveryAddress.size() >= 1
+      && data.deliveryAddress.size() <= 250
+      && data.itemSummaries is list
+      && data.itemSummaries.size() >= 1
+      && data.itemSummaries.size() <= 20
+      && data.itemSummaries[0] is map
+      && data.subtotal is number
+      && data.subtotal >= 0
+      && data.deliveryFee is number
+      && data.deliveryFee >= 0
+      && data.total is number
+      && data.total >= 0
+      && data.totalNetCarbsPerServing is number
+      && data.totalNetCarbsPerServing >= 0
+      && isValidOrderStatus(data.status)
+      && data.isFavorite is bool
+      && data.createdAtIso is string
+      && data.createdAtIso.size() <= 40
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    match /customers/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidCustomerProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidCustomerProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'phoneNumber',
+          'ketoStrict',
+          'maxNetCarbsPerSlice',
+          'glutenFreeRequired',
+          'dairyFree',
+          'nutFree',
+          'extraCrispy',
+          'defaultCrustId',
+          'excludedIngredients',
+          'savedAddress',
+          'savedLat',
+          'savedLng',
+          'distanceMiles',
+          'deliveryEligible',
+          'fulfillmentType',
+          'updatedAt'
+        ]);
+
+      allow delete: if false;
+
+      match /orders/{orderId} {
+        allow get: if isValidId(userId)
+          && isValidId(orderId)
+          && isOwner(userId)
+          && exists(/databases/$(database)/documents/customers/$(userId));
+
+        allow list: if isValidId(userId)
+          && isOwner(userId)
+          && resource.data.customerUid == request.auth.uid
+          && exists(/databases/$(database)/documents/customers/$(userId));
+
+        allow create: if isValidId(userId)
+          && isValidId(orderId)
+          && isOwner(userId)
+          && isValidOrderRecord(incoming(), userId, orderId)
+          && incoming().status == 'confirmed'
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/customers/$(userId));
+
+        allow update: if isValidId(userId)
+          && isValidId(orderId)
+          && isOwner(userId)
+          && isValidOrderRecord(incoming(), userId, orderId)
+          && existing().status != 'delivered'
+          && incoming().orderId == existing().orderId
+          && incoming().customerUid == existing().customerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['isFavorite', 'updatedAt']);
+
+        allow delete: if false;
+      }
+    }
+  }
+}

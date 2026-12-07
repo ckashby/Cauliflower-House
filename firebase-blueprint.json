@@ -1,0 +1,200 @@
+{
+  "entities": {
+    "CustomerProfile": {
+      "title": "CustomerProfile",
+      "description": "Cauliflower House customer identity keyed by Auth UID with unique phone number, dietary preferences, and saved location.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "phoneNumber": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 20,
+          "pattern": "^\\+?[0-9]{10,15}$"
+        },
+        "ketoStrict": {
+          "type": "boolean"
+        },
+        "maxNetCarbsPerSlice": {
+          "type": "number"
+        },
+        "glutenFreeRequired": {
+          "type": "boolean"
+        },
+        "dairyFree": {
+          "type": "boolean"
+        },
+        "nutFree": {
+          "type": "boolean"
+        },
+        "extraCrispy": {
+          "type": "boolean"
+        },
+        "defaultCrustId": {
+          "type": "string",
+          "enum": ["cauliflower", "almond-keto", "chia-gf"],
+          "maxLength": 24
+        },
+        "excludedIngredients": {
+          "type": "array",
+          "description": "Up to 12 excluded ingredient names."
+        },
+        "savedAddress": {
+          "type": "string",
+          "maxLength": 250
+        },
+        "savedLat": {
+          "type": "number"
+        },
+        "savedLng": {
+          "type": "number"
+        },
+        "distanceMiles": {
+          "type": "number"
+        },
+        "deliveryEligible": {
+          "type": "boolean"
+        },
+        "fulfillmentType": {
+          "type": "string",
+          "enum": ["delivery", "pickup"],
+          "maxLength": 16
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "phoneNumber",
+        "ketoStrict",
+        "maxNetCarbsPerSlice",
+        "glutenFreeRequired",
+        "dairyFree",
+        "nutFree",
+        "extraCrispy",
+        "defaultCrustId",
+        "excludedIngredients",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OrderRecord": {
+      "title": "OrderRecord",
+      "description": "Completed Cauliflower House order belonging to a specific customer profile.",
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customerPhone": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 20,
+          "pattern": "^\\+?[0-9]{10,15}$"
+        },
+        "fulfillmentType": {
+          "type": "string",
+          "enum": ["delivery", "pickup"],
+          "maxLength": 16
+        },
+        "deliveryAddress": {
+          "type": "string",
+          "maxLength": 250
+        },
+        "itemSummaries": {
+          "type": "array",
+          "description": "Bounded list of up to 20 ordered pizza line summaries."
+        },
+        "subtotal": {
+          "type": "number"
+        },
+        "deliveryFee": {
+          "type": "number"
+        },
+        "total": {
+          "type": "number"
+        },
+        "totalNetCarbsPerServing": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["confirmed", "preparing", "ready", "delivered"],
+          "maxLength": 24
+        },
+        "isFavorite": {
+          "type": "boolean"
+        },
+        "createdAtIso": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "orderId",
+        "customerUid",
+        "customerPhone",
+        "fulfillmentType",
+        "deliveryAddress",
+        "itemSummaries",
+        "subtotal",
+        "deliveryFee",
+        "total",
+        "totalNetCarbsPerServing",
+        "status",
+        "isFavorite",
+        "createdAtIso",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/customers/{userId}": {
+      "schema": {
+        "$ref": "#/entities/CustomerProfile"
+      },
+      "description": "Private customer profile containing PII (phoneNumber, savedAddress) and dietary preferences."
+    },
+    "/customers/{userId}/orders/{orderId}": {
+      "schema": {
+        "$ref": "#/entities/OrderRecord"
+      },
+      "description": "Customer order history subcollection used for 1-tap and voice reordering."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Cauliflower House",
+  "description": "Voice-first keto vegetarian and gluten-free pizzeria with custom dietary profiles, location-aware delivery and pickup, and instant reordering.",
+  "requestFramePermissions": ["microphone", "geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
